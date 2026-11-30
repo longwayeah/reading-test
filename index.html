@@ -78,6 +78,17 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:600px){.bookhead{grid-template-columns:minmax(0,1fr)}.bookhead .cover{max-width:150px}}
 @media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.cal{gap:4px}.cal .d{padding:3px 4px}.cal .d small{display:none}}
+#artstrip{margin:4px 0 14px}
+#artstrip a.as{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#fbf7ef}
+#artstrip .th{flex:0 0 64px;width:64px;height:64px;border-radius:8px;overflow:hidden;background:linear-gradient(135deg,#e9dcc6,#d7c3a3)}
+#artstrip .th img{width:64px;height:64px;object-fit:cover;display:block}
+#artstrip .tx{flex:1;min-width:0}
+#artstrip .k{font-size:12px;color:var(--mute);letter-spacing:.04em}
+#artstrip .z{font-size:16px;line-height:1.4;margin-top:2px}
+#artstrip .e{font-size:13px;font-style:italic;color:var(--mute);line-height:1.35}
+#artstrip .go{flex:0 0 auto;font-size:22px;color:var(--mute)}
+#artstrip .hd{display:block;margin:4px 4px 0 auto;background:none;border:0;color:var(--mute);font-size:12px;padding:6px 4px;min-height:32px}
+#artstrip.off .hd{margin:0 0 0 auto}
 </style>
 </head>
 <body>
@@ -85,11 +96,12 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
 <div class="band">
   <h1>阅读记录 <span style="font-weight:600;font-size:.6em;color:var(--mute)">Reading Records</span></h1>
   <nav id="nav"><a href="#overview" data-v="overview">总览 Overview</a><a href="#month" data-v="month">月份 Month</a><a href="#books" data-v="books">书架 Shelf</a><a href="#data" data-v="data">数据 Data</a></nav>
+  <div id="artstrip"></div>
   <div id="note"></div>
   <main id="view"></main>
 </div>
 <div class="toast" id="toast"></div>
-<script id="state" type="application/json">{"v":1,"sample":true,"running":null,"books":[{"id":"b1","title":"三体","author":"刘慈欣","type":"novel","status":"reading","rating":0,"cover":""},{"id":"b2","title":"日経WOMAN 2022年11月号","author":"","type":"magazine","status":"reading","rating":0,"cover":""},{"id":"b3","title":"Translation and Technology","author":"","type":"abook","status":"done","rating":4,"cover":"","finished":"2026-11-26","note":"机器翻译史的梳理很清楚，适合课上做背景阅读。"},{"id":"b4","title":"雪国","author":"川端康成","type":"novel","status":"wish","rating":0,"cover":""},{"id":"b5","title":"Post-editing in practice","author":"","type":"article","status":"wish","rating":0,"cover":""}],"sessions":[{"id":"s1","book":"b1","date":"2026-11-23","min":35,"start":"21:10","end":"21:45"},{"id":"s2","book":"b2","date":"2026-11-24","min":20,"start":"12:30","end":"12:50"},{"id":"s3","book":"b1","date":"2026-11-25","min":48,"start":"21:00","end":"21:48"},{"id":"s4","book":"b3","date":"2026-11-26","min":30,"start":"09:15","end":"09:45"},{"id":"s5","book":"b1","date":"2026-11-27","min":62,"start":"20:30","end":"21:32"},{"id":"s6","book":"b2","date":"2026-11-28","min":25,"start":"13:05","end":"13:30"}]}</script>
+<script id="state" type="application/json">{"v":1,"sample":true,"running":null,"books":[{"id":"b1","title":"红楼梦","author":"曹雪芹 Cao Xueqin","type":"novel","status":"reading","rating":0,"cover":""},{"id":"b2","title":"National Geographic","author":"","type":"magazine","status":"reading","rating":0,"cover":""},{"id":"b3","title":"A Mathematical Theory of Communication","author":"Claude E. Shannon","type":"article","status":"done","rating":5,"cover":"","finished":"2026-11-26","note":"信息论的起点，比想象中好读。 Where information theory began — more readable than I expected."},{"id":"b4","title":"Pride and Prejudice","author":"Jane Austen","type":"novel","status":"wish","rating":0,"cover":""},{"id":"b5","title":"The Structure of Scientific Revolutions","author":"Thomas S. Kuhn","type":"abook","status":"wish","rating":0,"cover":""}],"sessions":[{"id":"s1","book":"b1","date":"2026-11-23","min":35,"start":"21:10","end":"21:45"},{"id":"s2","book":"b2","date":"2026-11-24","min":20,"start":"12:30","end":"12:50"},{"id":"s3","book":"b1","date":"2026-11-25","min":48,"start":"21:00","end":"21:48"},{"id":"s4","book":"b3","date":"2026-11-26","min":30,"start":"09:15","end":"09:45"},{"id":"s5","book":"b1","date":"2026-11-27","min":62,"start":"20:30","end":"21:32"},{"id":"s6","book":"b2","date":"2026-11-28","min":25,"start":"13:05","end":"13:30"}]}</script>
 <script>
 {
   let toast2 = function(t) {
@@ -125,6 +137,19 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
   }, cover2 = function(b, size) {
     const col = (TYPES[b.type] || TYPES.other)[1];
     return `<div class="cover" style="background:linear-gradient(155deg,${col},${col}cc)${size ? ";width:" + size + "px" : ""}">${b.cover ? `<img alt="" src="${esc(b.cover)}">` : `<span>${esc(b.title)}</span>`}</div>`;
+  }, readOf2 = function(b, date) {
+    const st = readStarts(b);
+    let k = 0;
+    for (let i = 1; i < st.length; i++) if (st[i] && date >= st[i]) k = i;
+    return k + 1;
+  }, readStats2 = function(b, k) {
+    let m = 0, first = null, last = null;
+    for (const s of S.sessions) if (s.book === b.id && readOf2(b, s.date) === k) {
+      m += s.min;
+      if (!first || s.date < first) first = s.date;
+      if (!last || s.date > last) last = s.date;
+    }
+    return { m, first, last };
   }, totals2 = function(id) {
     let m = 0, days = /* @__PURE__ */ new Set(), first = null, last = null;
     for (const s of S.sessions) if (s.book === id) {
@@ -196,7 +221,7 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
    <div class="wk">${WD.map(([z, e]) => `<span>${z}<br>${e}</span>`).join("")}</div></div>`;
   }, shelfItem2 = function(b) {
     const t = totals2(b.id);
-    return `<a class="book" href="#book-${esc(b.id)}">${cover2(b)}<div class="t">${esc(b.title)}</div><div class="m">${fmt(t.m)} \xB7 ${t.days} \u5929 days${b.rating ? " \xB7 " + "\u2605".repeat(b.rating) : ""}</div>${b.status === "done" && b.note ? `<div class="note">\u201C${esc(b.note)}\u201D</div>` : ""}</a>`;
+    return `<a class="book" href="#book-${esc(b.id)}">${cover2(b)}<div class="t">${esc(b.title)}</div><div class="m">${fmt(t.m)} \xB7 ${t.days} \u5929 days${b.rating ? " \xB7 " + "\u2605".repeat(b.rating) : ""}${doneReads(b) > 1 ? ` \xB7 <b>\xD7${doneReads(b)}</b>` : ""}${b.status === "reading" && readNo(b) > 1 ? ` \xB7 \u7B2C${readNo(b)}\u904D Read #${readNo(b)}` : ""}</div>${b.status === "done" && b.note ? `<div class="note">\u201C${esc(b.note)}\u201D</div>` : ""}</a>`;
   }, wishList2 = function(g) {
     const L = S.books.filter((b) => b.status === "wish" && (TYPES[b.type] || TYPES.other)[2] === g);
     return `<div class="card"><h3 style="color:${GROUPS[g][1]}">${GROUPS[g][0]} (${L.length})</h3>${L.length ? L.map((b) => `<div class="wish"><i style="background:${(TYPES[b.type] || TYPES.other)[1]}"></i><div><a href="#book-${esc(b.id)}">${esc(b.title)}</a><div class="sub">${esc(b.author)}${b.author ? " \xB7 " : ""}${(TYPES[b.type] || TYPES.other)[0]}</div></div><button class="ghost" data-go="${esc(b.id)}">\u5F00\u59CB\u8BFB Start</button></div>`).join("") : `<p class="empty">\u8FD8\u6CA1\u6709 Nothing yet.</p>`}</div>`;
@@ -237,7 +262,12 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
    <h3 style="margin-top:22px">\u672C\u6708\u8BFB\u4E86\u4EC0\u4E48 What you read</h3>
    <div class="rank">${rk.length ? rk.map(([id, m]) => {
       var _a2, _b;
-      return `<div><a href="#book-${esc(id)}">${esc(((_a2 = book(id)) == null ? void 0 : _a2.title) || "?")}</a><span class="sub">${fmt(m)}</span><span class="bar" style="width:${m / rmx * 100}%;background:${(TYPES[(_b = book(id)) == null ? void 0 : _b.type] || TYPES.other)[1]}"></span></div>`;
+      return `<div><a href="#book-${esc(id)}">${esc(((_a2 = book(id)) == null ? void 0 : _a2.title) || "?")}${(() => {
+        const bk = book(id);
+        if (!bk || !(bk.history || []).length) return "";
+        const ks = [...new Set(S.sessions.filter((s) => s.book === id && s.date.startsWith(ym)).map((s) => readOf2(bk, s.date)))].sort();
+        return ` <span class="sub">\xB7 \u7B2C${ks.join("\u3001")}\u904D Read #${ks.join(", #")}</span>`;
+      })()}</a><span class="sub">${fmt(m)}</span><span class="bar" style="width:${m / rmx * 100}%;background:${(TYPES[(_b = book(id)) == null ? void 0 : _b.type] || TYPES.other)[1]}"></span></div>`;
     }).join("") : `<p class="empty">\u8FD9\u4E2A\u6708\u8FD8\u6CA1\u6709\u8BB0\u5F55 No reading logged this month.</p>`}</div></section>`;
   }, booksView2 = function() {
     const reading = S.books.filter((b) => b.status === "reading"), done = S.books.filter((b) => b.status === "done").sort((x, y) => (y.finished || "").localeCompare(x.finished || ""));
@@ -245,7 +275,7 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
     return `<section class="card" style="margin-top:20px"><h2>\u6DFB\u52A0 Add a book or article</h2>
    <form class="grid" id="addb"><label>\u4E66\u540D / \u6807\u9898 Title<input name="title" required maxlength="160"></label><label>\u4F5C\u8005 Author<input name="author" maxlength="80"></label>
    <label>\u7C7B\u578B Type<select name="type">${Object.entries(TYPES).map(([k, [n, , g]]) => `<option value="${k}">${n}\uFF08${GROUPS[g][0]}\uFF09</option>`).join("")}</select></label>
-   <label>\u653E\u5230 Add to<select name="status"><option value="reading">\u5728\u8BFB Reading</option><option value="wish">\u60F3\u8BFB Wish list</option></select></label><button class="pri">\u6DFB\u52A0 Add</button></form></section>
+   <label>\u653E\u5230 Add to<select name="status"><option value="reading">\u5728\u8BFB Reading</option><option value="wish">\u60F3\u8BFB Wish list</option><option value="done">\u8BFB\u5B8C Finished (already read)</option></select></label><button class="pri">\u6DFB\u52A0 Add</button></form></section>
    <section style="margin-top:24px"><h2>\u5728\u8BFB Reading (${reading.length})</h2>${reading.length ? `<div class="shelf">${reading.map(shelfItem2).join("")}</div>` : `<p class="empty">\u7A7A Empty</p>`}</section>
    <section style="margin-top:24px"><h2>\u60F3\u8BFB Wish list</h2><div class="two">${wishList2("acad")}${wishList2("fun")}</div></section>
    <section style="margin-top:24px"><h2>\u8BFB\u5B8C Finished (${done.length})</h2>${done.length ? ["acad", "fun"].map((g) => doneG(g).length ? `<h3 style="margin-top:14px;color:${GROUPS[g][1]}">${GROUPS[g][0]} (${doneG(g).length})</h3><div class="shelf">${doneG(g).map(shelfItem2).join("")}</div>` : "").join("") : `<p class="empty">\u8BFB\u5B8C\u7684\u4E66\u4F1A\u51FA\u73B0\u5728\u8FD9\u91CC Finished books appear here.</p>`}</section>`;
@@ -258,19 +288,29 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
    <div><h2>${esc(b.title)}</h2><div class="sub">${b.author ? esc(b.author) + " \xB7 " : ""}${(TYPES[b.type] || TYPES.other)[0]} \xB7 ${GROUPS[(TYPES[b.type] || TYPES.other)[2]][0]}</div>
     <div class="stats" style="margin-top:12px">${[["\u7D2F\u8BA1 Total", fmtV(t.m)], ["\u9605\u8BFB\u5929\u6570 Days", V(t.days + " \u5929", t.days + " days")], ["\u5F00\u59CB Started", t.first || "\u2014"], ["\u6700\u8FD1 Last read", t.last || "\u2014"]].map(([k, v]) => `<div class="stat"><div class="v" style="font-size:20px">${v}</div><div class="k">${k}</div></div>`).join("")}</div>
     <label style="margin-top:10px;max-width:280px">\u7C7B\u578B Type<select id="btype">${Object.entries(TYPES).map(([k, [n, , g]]) => `<option value="${k}"${k === b.type ? " selected" : ""}>${n}\uFF08${GROUPS[g][0]}\uFF09</option>`).join("")}</select></label>
-    <div class="row" style="margin-top:14px">${b.status === "wish" ? `<button class="pri" data-go="${esc(b.id)}">\u5F00\u59CB\u8BFB Start reading</button>` : `<button class="pri" id="tog">${b.status === "done" ? "\u6807\u4E3A\u5728\u8BFB Mark as reading" : "\u6807\u4E3A\u8BFB\u5B8C Mark finished"}</button>`}<button class="del" id="delb">\u5220\u9664 Delete</button></div>
-    ${b.status === "done" ? `<div class="sub" style="margin-top:6px">\u8BFB\u5B8C\u4E8E Finished ${esc(b.finished || "\u2014")}</div>` : ""}
+    <div class="row" style="margin-top:14px">${b.status === "wish" ? `<button class="pri" data-go="${esc(b.id)}">\u5F00\u59CB\u8BFB Start reading</button>` : `${b.status === "done" ? `<button class="pri" id="again">\u518D\u8BFB\u4E00\u904D Read again</button><button class="ghost" id="tog">\u64A4\u9500\u8BFB\u5B8C Undo finished</button>` : `<button class="pri" id="tog">\u6807\u4E3A\u8BFB\u5B8C Mark finished</button>`}`}<button class="del" id="delb">\u5220\u9664 Delete</button></div>
+    ${b.status === "done" ? `<label style="margin-top:10px;max-width:220px">\u8BFB\u5B8C\u65E5\u671F Finished on<input type="date" id="fin" value="${esc(b.finished || "")}"></label>` : ""}
    </div></section>
-   ${b.status !== "wish" ? `<section class="card" id="reflbox" style="margin-top:20px"><h2>\u8BFB\u540E\u611F Reflection</h2>
+   ${b.status !== "wish" ? `<section class="card" id="reflbox" style="margin-top:20px"><h2>\u8BFB\u540E\u611F Reflection${readNo(b) > 1 ? ` <span class="sub">\xB7 \u7B2C${readNo(b)}\u904D Read #${readNo(b)}</span>` : ""}</h2>
     <p class="sub">\u6253\u5206\u5E76\u5199\u4E00\u4E24\u53E5\u8BDD\uFF1A\u5370\u8C61\u6700\u6DF1\u7684\u4E00\u70B9\uFF0C\u6216\u5BF9\u7814\u7A76/\u751F\u6D3B\u6709\u4EC0\u4E48\u7528\u3002Rate it and write a sentence or two.</p>
     <div class="stars" aria-label="rating">${[1, 2, 3, 4, 5].map((i) => `<button data-r="${i}" aria-label="${i} stars">${i <= b.rating ? "\u2605" : "\u2606"}</button>`).join("")}</div>
     <textarea class="refl" id="refl" rows="3" maxlength="400" placeholder="\u4E00\u4E24\u53E5\u8BDD A sentence or two\u2026">${esc(b.note || "")}</textarea>
     <div class="row" style="margin-top:8px"><button class="pri" id="savenote">\u4FDD\u5B58 Save</button></div></section>` : ""}
+   ${(b.history || []).length ? `<section class="card" style="margin-top:20px"><h2>\u9605\u8BFB\u5386\u7A0B Reads (${readNo(b)})</h2>
+    ${(b.history || []).map((h, i) => {
+      const r = readStats2(b, i + 1);
+      return `<div class="wish" style="grid-template-columns:auto minmax(0,1fr)"><b style="color:var(--teal)">\u7B2C${i + 1}\u904D<br><span class="sub">Read #${i + 1}</span></b><div><div>${esc(h.started || r.first || "\u2014")} \u2192 ${esc(h.finished || "\u2014")} \xB7 ${fmt(r.m)} \xB7 <span style="color:#d3a20a">${stars(h.rating)}</span></div>${h.note ? `<div class="sub">\u201C${esc(h.note)}\u201D</div>` : ""}</div></div>`;
+    }).join("")}
+    ${(() => {
+      const r = readStats2(b, readNo(b));
+      return `<div class="wish" style="grid-template-columns:auto minmax(0,1fr);border-bottom:0"><b style="color:var(--teal)">\u7B2C${readNo(b)}\u904D<br><span class="sub">Read #${readNo(b)}</span></b><div><div>${esc(b.readStart || r.first || "\u2014")} \u2192 ${b.status === "done" ? esc(b.finished || "\u2014") : "\u5728\u8BFB reading now"} \xB7 ${fmt(r.m)} \xB7 <span style="color:#d3a20a">${stars(b.rating)}</span></div>${b.note ? `<div class="sub">\u201C${esc(b.note)}\u201D</div>` : ""}</div></div>`;
+    })()}
+   </section>` : ""}
    <section class="card" style="margin-top:20px"><h2>\u6DFB\u52A0\u8BB0\u5F55 Log a session</h2>
    <form class="grid" id="adds"><label>\u65E5\u671F Date<input type="date" name="date" value="${today()}" required></label><label>\u5F00\u59CB Start<input type="time" name="start"></label><label>\u7ED3\u675F End<input type="time" name="end"></label><label>\u6216\u5206\u949F Or minutes<input type="number" name="min" min="1" max="1440" inputmode="numeric"></label><button class="pri">\u8BB0\u5F55 Save</button></form>
    <p class="sub" style="margin-top:6px">\u586B\u5F00\u59CB\u548C\u7ED3\u675F\u65F6\u95F4\u4F1A\u81EA\u52A8\u7B97\u65F6\u957F\uFF1B\u53EA\u77E5\u9053\u65F6\u957F\u4E5F\u53EF\u4EE5\u53EA\u586B\u5206\u949F\u3002Enter start and end to calculate the time, or just the minutes.</p>
    <h3 style="margin-top:20px">\u9605\u8BFB\u8BB0\u5F55 Sessions (${ss.length})</h3>
-   ${ss.length ? `<table><thead><tr><th>\u65E5\u671F Date</th><th>\u65F6\u95F4 Start\u2013End</th><th class="n">\u65F6\u957F Duration</th><th></th></tr></thead><tbody>${ss.map((s) => `<tr><td>${esc(s.date)}</td><td style="white-space:nowrap">${esc(span(s))}</td><td class="n">${fmt(s.min)}</td><td class="n"><button class="del" data-ds="${esc(s.id)}">\u5220\u9664 Delete</button></td></tr>`).join("")}</tbody></table>` : `<p class="empty">\u8FD8\u6CA1\u6709\u8BB0\u5F55 No sessions yet.</p>`}</section>`;
+   ${ss.length ? `<table><thead><tr><th>\u65E5\u671F Date</th>${(b.history || []).length ? "<th>\u904D Read</th>" : ""}<th>\u65F6\u95F4 Start\u2013End</th><th class="n">\u65F6\u957F Duration</th><th></th></tr></thead><tbody>${ss.map((s) => `<tr><td>${esc(s.date)}</td>${(b.history || []).length ? `<td>#${readOf2(b, s.date)}</td>` : ""}<td style="white-space:nowrap">${esc(span(s))}</td><td class="n">${fmt(s.min)}</td><td class="n"><button class="del" data-ds="${esc(s.id)}">\u5220\u9664 Delete</button></td></tr>`).join("")}</tbody></table>` : `<p class="empty">\u8FD8\u6CA1\u6709\u8BB0\u5F55 No sessions yet.</p>`}</section>`;
   }, dataView2 = function() {
     return `<section class="card" style="margin-top:20px"><h2>\u5907\u4EFD Backup</h2><p class="sub">\u6570\u636E\u53EA\u4FDD\u5B58\u5728\u8FD9\u4E2A\u6D4F\u89C8\u5668\u91CC\uFF0C\u8BF7\u5B9A\u671F\u5907\u4EFD\uFF1A\u70B9\u6309\u94AE\u540E\u590D\u5236\u6846\u91CC\u7684\u6587\u5B57\uFF0C\u53D1\u7ED9\u81EA\u5DF1\u6216\u5B58\u8D77\u6765\u3002<br>Your records live in this browser only. Back up regularly: tap the button, then copy the text in the box and keep it somewhere safe (e.g. email it to yourself).</p>
    <button class="pri" id="copy">\u663E\u793A\u5907\u4EFD Show backup</button>
@@ -292,7 +332,7 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
     $("#view").innerHTML = r === "month" ? monthView2() : r === "books" ? booksView2() : r === "data" ? dataView2() : r.startsWith("book-") ? bookView2(r.slice(5)) : overview2();
     bind2();
   }, bind2 = function() {
-    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r;
+    var _a, _b, _c, _d, _e, _f, _g, _h, _i, _j, _k, _l, _m, _n, _o, _p, _q, _r, _s, _t;
     (_a = $("#clr")) == null ? void 0 : _a.addEventListener("click", () => {
       clearSample2();
       save2({ keepSample: true });
@@ -354,8 +394,12 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
       e.preventDefault();
       const f = new FormData(e.target);
       if (S.sample) clearSample2();
-      const id2 = uid("b");
-      S.books.push({ id: id2, title: f.get("title").trim(), author: f.get("author").trim(), type: f.get("type"), status: f.get("status") === "wish" ? "wish" : "reading", rating: 0, cover: "" });
+      const st = f.get("status"), id2 = uid("b");
+      S.books.push({ id: id2, title: f.get("title").trim(), author: f.get("author").trim(), type: f.get("type"), status: st === "wish" ? "wish" : st === "done" ? "done" : "reading", rating: 0, cover: "", finished: st === "done" ? today() : void 0 });
+      if (st === "done") {
+        justDone = true;
+        location.hash = "#book-" + id2;
+      }
       save2();
     });
     const id = route2().startsWith("book-") ? route2().slice(5) : null;
@@ -418,7 +462,23 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
       bk.status = "reading";
       save2();
     });
-    (_m = $("#savenote")) == null ? void 0 : _m.addEventListener("click", () => {
+    (_m = $("#again")) == null ? void 0 : _m.addEventListener("click", () => {
+      const bk = book(id);
+      const r = readStats2(bk, readNo(bk));
+      (bk.history = bk.history || []).push({ started: bk.readStart || r.first || null, finished: bk.finished || today(), rating: bk.rating || 0, note: bk.note || "" });
+      bk.readStart = today();
+      bk.finished = void 0;
+      bk.rating = 0;
+      bk.note = "";
+      bk.status = "reading";
+      save2();
+      toast2("\u7B2C" + readNo(bk) + "\u904D\u5F00\u59CB Read #" + readNo(bk) + " started");
+    });
+    (_n = $("#fin")) == null ? void 0 : _n.addEventListener("change", (e) => {
+      book(id).finished = e.target.value;
+      save2();
+    });
+    (_o = $("#savenote")) == null ? void 0 : _o.addEventListener("click", () => {
       book(id).note = $("#refl").value.trim().slice(0, 400);
       save2();
       toast2("\u5DF2\u4FDD\u5B58 Saved");
@@ -431,7 +491,7 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
       setTimeout(() => $("#refl").focus(), 300);
     }
     let armed = false;
-    (_n = $("#delb")) == null ? void 0 : _n.addEventListener("click", (e) => {
+    (_p = $("#delb")) == null ? void 0 : _p.addEventListener("click", (e) => {
       if (!armed) {
         armed = true;
         e.target.textContent = "\u518D\u70B9\u4E00\u6B21\u786E\u8BA4 Tap again to delete";
@@ -442,7 +502,7 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
       location.hash = "#books";
       save2();
     });
-    (_o = $("#cov")) == null ? void 0 : _o.addEventListener("change", (e) => {
+    (_q = $("#cov")) == null ? void 0 : _q.addEventListener("change", (e) => {
       const f = e.target.files[0];
       if (!f) return;
       const img = new Image();
@@ -457,7 +517,7 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
       };
       img.src = URL.createObjectURL(f);
     });
-    (_p = $("#copy")) == null ? void 0 : _p.addEventListener("click", () => {
+    (_r = $("#copy")) == null ? void 0 : _r.addEventListener("click", () => {
       const t = $("#exp");
       t.style.display = "block";
       t.value = JSON.stringify(S);
@@ -469,7 +529,7 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
       } catch (e) {
       }
     });
-    (_q = $("#doRestore")) == null ? void 0 : _q.addEventListener("click", () => {
+    (_s = $("#doRestore")) == null ? void 0 : _s.addEventListener("click", () => {
       try {
         const o = JSON.parse($("#restore").value);
         if (!Array.isArray(o.books) || !Array.isArray(o.sessions)) throw 0;
@@ -480,7 +540,7 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
         toast2("\u683C\u5F0F\u4E0D\u5BF9 Not a valid backup");
       }
     });
-    (_r = $("#csv")) == null ? void 0 : _r.addEventListener("change", (e) => {
+    (_t = $("#csv")) == null ? void 0 : _t.addEventListener("change", (e) => {
       const f = e.target.files[0];
       if (f) f.text().then(importCSV2);
     });
@@ -551,7 +611,7 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
     toast2(`\u5BFC\u5165 ${n} \u6761 Imported ${n} sessions`);
     save2();
   };
-  var toast = toast2, streak = streak2, save = save2, clearSample = clearSample2, cover = cover2, totals = totals2, calendar = calendar2, overview = overview2, todayList = todayList2, weekBars = weekBars2, shelfItem = shelfItem2, wishList = wishList2, monthView = monthView2, booksView = booksView2, bookView = bookView2, dataView = dataView2, route = route2, render = render2, bind = bind2, parseCSV = parseCSV2, importCSV = importCSV2;
+  var toast = toast2, streak = streak2, save = save2, clearSample = clearSample2, cover = cover2, readOf = readOf2, readStats = readStats2, totals = totals2, calendar = calendar2, overview = overview2, todayList = todayList2, weekBars = weekBars2, shelfItem = shelfItem2, wishList = wishList2, monthView = monthView2, booksView = booksView2, bookView = bookView2, dataView = dataView2, route = route2, render = render2, bind = bind2, parseCSV = parseCSV2, importCSV = importCSV2;
   const TYPES = { article: ["\u8BBA\u6587 Article", "#8b5a2b", "acad"], abook: ["\u5B66\u672F\u4E66 Academic book", "#a8743a", "acad"], novel: ["\u5C0F\u8BF4 Novel", "#3e8e41", "fun"], magazine: ["\u6742\u5FD7 Magazine", "#c0567f", "fun"], nonfiction: ["\u975E\u865A\u6784 Nonfiction", "#3b7fc4", "fun"], other: ["\u5176\u4ED6 Other", "#2e6a6e", "fun"] };
   const GROUPS = { acad: ["\u5B66\u672F Academic", "#8b5a2b"], fun: ["\u4F11\u95F2 Leisure", "#3e8e41"] };
   const grpOf = (id) => {
@@ -611,10 +671,85 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
     return o;
   };
   const level = (m) => !m ? 0 : m < 15 ? 1 : m < 30 ? 2 : m < 60 ? 3 : 4;
+  const readNo = (b) => (b.history || []).length + 1;
+  const readStarts = (b) => [null].concat((b.history || []).slice(1).map((h) => h.started)).concat((b.history || []).length ? [b.readStart || null] : []);
+  const doneReads = (b) => (b.history || []).length + (b.status === "done" ? 1 : 0);
+  const stars = (n) => n ? "\u2605".repeat(n) + "\u2606".repeat(5 - n) : "\u2606\u2606\u2606\u2606\u2606";
   addEventListener("hashchange", render2);
   render2();
 }
 
+</script>
+<script>
+(function(){
+var ART=[
+ ["阿尔勒的卧室","Vincent van Gogh","Bedroom in Arles, 1888","Vincent_van_Gogh_-_De_slaapkamer_-_Google_Art_Project.jpg"],
+ ["星月夜","Vincent van Gogh","The Starry Night, 1889","Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg"],
+ ["神奈川冲浪里","Katsushika Hokusai","The Great Wave off Kanagawa, c. 1831","Tsunami_by_hokusai_19th_century.jpg"],
+ ["日出·印象","Claude Monet","Impression, Sunrise, 1872","Claude_Monet,_Impression,_soleil_levant.jpg"],
+ ["戴珍珠耳环的少女","Johannes Vermeer","Girl with a Pearl Earring, c. 1665","1665_Girl_with_a_Pearl_Earring.jpg"],
+ ["倒牛奶的女仆","Johannes Vermeer","The Milkmaid, c. 1658","Johannes_Vermeer_-_Het_melkmeisje_-_Google_Art_Project.jpg"],
+ ["盛开的杏花","Vincent van Gogh","Almond Blossom, 1890","Vincent_van_Gogh_-_Almond_blossom_-_Google_Art_Project.jpg"],
+ ["大碗岛的星期天下午","Georges Seurat","A Sunday on La Grande Jatte, 1884","Georges_Seurat_-_A_Sunday_on_La_Grande_Jatte_--_1884_-_Google_Art_Project.jpg"],
+ ["雾海上的旅人","Caspar David Friedrich","Wanderer above the Sea of Fog, c. 1818","Caspar_David_Friedrich_-_Wanderer_above_the_sea_of_fog.jpg"],
+ ["撑阳伞的女人","Claude Monet","Woman with a Parasol, 1875","Claude_Monet_-_Woman_with_a_Parasol_-_Madame_Monet_and_Her_Son_-_Google_Art_Project.jpg"],
+ ["煎饼磨坊的舞会","Pierre-Auguste Renoir","Dance at Le Moulin de la Galette, 1876","Pierre-Auguste_Renoir,_Le_Moulin_de_la_Galette.jpg"],
+ ["吻","Gustav Klimt","The Kiss, 1908","Gustav_Klimt_016.jpg"],
+ ["夜间露天咖啡座","Vincent van Gogh","Café Terrace at Night, 1888","Van_Gogh_-_Terrasse_des_Cafés_an_der_Place_du_Forum_in_Arles_am_Abend1.jpeg"],
+ ["清明上河图（局部）","张择端 Zhang Zeduan","Along the River During the Qingming Festival (detail), 12th c.","Along_the_River_During_the_Qingming_Festival_(detail_of_original).jpg"],
+ ["溪山行旅图","范宽 Fan Kuan","Travelers among Mountains and Streams, c. 1000","Fan_Kuan_-_Travelers_Among_Mountains_and_Streams_-_Google_Art_Project.jpg"],
+ ["睡莲","Claude Monet","Water Lilies, 1906","Claude_Monet_-_Water_Lilies_-_1906,_Ryerson.jpg"],
+ ["向日葵","Vincent van Gogh","Sunflowers, 1888","Vincent_Willem_van_Gogh_127.jpg"],
+ ["鸢尾花","Vincent van Gogh","Irises, 1889","Irises-Vincent_van_Gogh.jpg"]
+];
+var Q=[
+ ["千里之行，始于足下。","A journey of a thousand li begins beneath your feet.","老子 Laozi"],
+ ["路漫漫其修远兮，吾将上下而求索。","The road ahead is long and far; I will search high and low.","屈原 Qu Yuan"],
+ ["长风破浪会有时，直挂云帆济沧海。","A day will come to ride the wind and waves, and sail across the sea.","李白 Li Bai"],
+ ["行到水穷处，坐看云起时。","Walk to where the stream runs out; sit and watch the clouds rise.","王维 Wang Wei"],
+ ["不积跬步，无以至千里。","Without small steps, there is no going a thousand li.","荀子 Xunzi"],
+ ["业精于勤，荒于嬉。","Skill grows with diligence and withers with idleness.","韩愈 Han Yu"],
+ ["山重水复疑无路，柳暗花明又一村。","Hills and rivers seem to close the way — then willows and flowers, another village.","陆游 Lu You"],
+ ["采菊东篱下，悠然见南山。","Picking chrysanthemums by the eastern fence, I see the southern hills at ease.","陶渊明 Tao Yuanming"],
+ ["莫听穿林打叶声，何妨吟啸且徐行。","Never mind the rain that beats the leaves; why not chant and walk on slowly.","苏轼 Su Shi"],
+ ["人生如逆旅，我亦是行人。","Life is an inn along the road, and I too am a traveller.","苏轼 Su Shi"],
+ ["学而不思则罔，思而不学则殆。","Learning without thought is lost; thought without learning is perilous.","孔子 Confucius"],
+ ["知之者不如好之者，好之者不如乐之者。","To know it is not as good as to love it; to love it, not as good as to delight in it.","孔子 Confucius"],
+ ["天行健，君子以自强不息。","Heaven moves with vigour; so the noble person strives without ceasing.","《周易》 Book of Changes"],
+ ["博学之，审问之，慎思之，明辨之，笃行之。","Study widely, question closely, think carefully, judge clearly, act faithfully.","《中庸》 Doctrine of the Mean"],
+ ["不要再争论好人应该是什么样子，去做一个好人。","Waste no more time arguing about what a good man should be. Be one.","马可·奥勒留 Marcus Aurelius"],
+ ["我们常在想象中受苦，多于在现实中。","We suffer more often in imagination than in reality.","塞涅卡 Seneca"],
+ ["不是生命太短，而是我们浪费了太多。","It is not that we have a short time to live, but that we waste a lot of it.","塞涅卡 Seneca"],
+ ["先告诉自己你想成为怎样的人，然后去做你该做的事。","First say to yourself what you would be; and then do what you have to do.","爱比克泰德 Epictetus"],
+ ["希望是长着羽毛的东西，栖息在灵魂里。","Hope is the thing with feathers that perches in the soul.","艾米莉·狄金森 Emily Dickinson"],
+ ["一沙一世界，一花一天堂。","To see a World in a Grain of Sand, and a Heaven in a Wild Flower.","威廉·布莱克 William Blake"]
+];
+var HK="dailyArt.hidden";
+function dayIndex(d){return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)}
+function hidden(){try{return localStorage.getItem(HK)==="1"}catch(e){return false}}
+function setHidden(v){try{if(v)localStorage.setItem(HK,"1");else localStorage.removeItem(HK)}catch(e){}draw()}
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+var el=document.getElementById("artstrip"), tries=0;
+function draw(){
+  var r=location.hash.slice(1)||"overview";
+  if(r!=="overview"){el.style.display="none";return}
+  el.style.display="";
+  if(hidden()){el.className="off";el.innerHTML='<button class="hd" id="ashow">显示今日一画 Show today\'s art</button>';
+    document.getElementById("ashow").onclick=function(){setHidden(false)};return}
+  el.className="";
+  var n=dayIndex(new Date()), a=ART[(n+tries)%ART.length], q=Q[(n*7)%Q.length];
+  el.innerHTML='<a class="as" href="art.html"><span class="th"><img id="athumb" alt=""></span>'
+   +'<span class="tx"><span class="k">今日一画 Today\'s art · '+esc(a[0])+' · '+esc(a[1])+'</span>'
+   +'<span class="z" style="display:block">'+esc(q[0])+'</span><span class="e" style="display:block">'+esc(q[1])+'</span></span>'
+   +'<span class="go">›</span></a><button class="hd" id="ahide">隐藏 Hide</button>';
+  var img=document.getElementById("athumb");
+  img.onerror=function(){if(tries<ART.length-1){tries++;draw()}else{img.style.display="none"}};
+  img.src="https://commons.wikimedia.org/wiki/Special:FilePath/"+encodeURIComponent(a[3])+"?width=120";
+  document.getElementById("ahide").onclick=function(){setHidden(true)};
+}
+window.addEventListener("hashchange",draw);
+draw();
+})();
 </script>
 </body>
 </html>
