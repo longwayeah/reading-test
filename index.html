@@ -135,8 +135,14 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
     let lp = 0;
     for (const x of S.sessions) if (x.book === bid && x.id !== exceptId && +x.p2 > 0) lp = +x.p2;
     return lp;
+  }, pagesRead2 = function(x) {
+    return +x.p1 > 0 && +x.p2 >= +x.p1 ? x.p2 - x.p1 + 1 : +x.np > 0 ? +x.np : 0;
+  }, pagesTotal2 = function(bid) {
+    let n = 0;
+    for (const x of S.sessions) if (x.book === bid) n += pagesRead2(x);
+    return n;
   }, pagesTxt2 = function(x) {
-    if (!(+x.p1 > 0) && !(+x.p2 > 0)) return "";
+    if (!(+x.p1 > 0) && !(+x.p2 > 0)) return +x.np > 0 ? x.np + " \u9875 pp." : "";
     const a = +x.p1 > 0 ? x.p1 : "?", z = +x.p2 > 0 ? x.p2 : "?";
     return "p. " + a + "\u2013" + z + (+x.p1 > 0 && +x.p2 >= +x.p1 ? " (" + (x.p2 - x.p1 + 1) + " \u9875 pp.)" : "");
   }, pagesCard2 = function() {
@@ -144,8 +150,8 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
     if (!x) return "";
     const bk = book(x.book), lp = lastPage2(x.book, x.id);
     return `<form id="pgf" class="card" style="margin-bottom:14px;border-color:var(--teal)"><div class="sub">\u521A\u8BB0\u5F55 Just saved \xB7 ${esc(bk ? bk.title : "")} \xB7 ${fmt(x.min)}</div>
-   <h3 style="margin:6px 0 8px">\u8FD9\u6B21\u8BFB\u4E86\u54EA\u51E0\u9875\uFF1F Which pages did you read?</h3>
-   <div class="row"><label style="flex:1;min-width:110px">\u4ECE\u7B2C From page<input type="number" name="p1" min="1" inputmode="numeric" value="${lp ? lp : ""}"></label><label style="flex:1;min-width:110px">\u5230\u7B2C To page<input type="number" name="p2" min="1" inputmode="numeric"></label></div>
+   <h3 style="margin:6px 0 8px">\u8FD9\u6B21\u8BFB\u4E86\u54EA\u51E0\u9875\uFF1F Which pages did you read?</h3><p class="sub" style="margin:-4px 0 8px">\u586B\u9875\u7801\u8303\u56F4\uFF0C\u6216\u53EA\u586B\u8BFB\u4E86\u51E0\u9875\uFF08\u7535\u5B50\u4E66\u5E38\u7528\uFF09\u3002Enter the page range, or just how many pages \u2014 handy for e-books.</p>
+   <div class="row"><label style="flex:1;min-width:110px">\u4ECE\u7B2C From page<input type="number" name="p1" min="1" inputmode="numeric" value="${lp ? lp : ""}"></label><label style="flex:1;min-width:110px">\u5230\u7B2C To page<input type="number" name="p2" min="1" inputmode="numeric"></label><label style="flex:1;min-width:110px">\u6216\u8BFB\u4E86\u51E0\u9875 Or pages read<input type="number" name="np" min="1" inputmode="numeric"></label></div>
    <div class="row" style="margin-top:10px"><button class="pri">\u4FDD\u5B58\u9875\u7801 Save pages</button><button type="button" class="ghost" id="pgskip">\u8DF3\u8FC7 Skip</button></div></form>`;
   }, toast2 = function(t) {
     const e = $("#toast");
@@ -377,7 +383,7 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
       return J.length && (b.added || b.plan) ? `<div class="journey">${J.map(([k, v]) => `<span><i>${k}</i>${esc(v)}</span>`).join("")}${b.status === "wish" && b.plan && b.plan < today() ? `<b class="due" style="align-self:center">\u5230\u671F Due</b>` : ""}</div>` : "";
     })()}
     ${b.status === "wish" ? `<label style="margin-top:10px;max-width:240px">\u8BA1\u5212\u8BFB Plan to read by<input type="date" id="planin" value="${esc(b.plan || "")}"></label>` : ""}
-    ${lastPage2(b.id) ? `<div class="sub" style="margin-top:8px">\u4E0A\u6B21\u8BFB\u5230\u7B2C ${lastPage2(b.id)} \u9875 Last stopped at p. ${lastPage2(b.id)}</div>` : ""}
+    ${lastPage2(b.id) || pagesTotal2(b.id) ? `<div class="sub" style="margin-top:8px">${lastPage2(b.id) ? `\u4E0A\u6B21\u8BFB\u5230\u7B2C ${lastPage2(b.id)} \u9875 Last stopped at p. ${lastPage2(b.id)}` : ""}${lastPage2(b.id) && pagesTotal2(b.id) ? " \xB7 " : ""}${pagesTotal2(b.id) ? `\u7D2F\u8BA1 ${pagesTotal2(b.id)} \u9875 ${pagesTotal2(b.id)} pages read` : ""}</div>` : ""}
     <div class="row" style="margin-top:14px">${b.status === "wish" ? `<button class="pri" data-go="${esc(b.id)}">\u5F00\u59CB\u8BFB Start reading</button>` : `${b.status === "done" ? `<button class="pri" id="again">\u518D\u8BFB\u4E00\u904D Read again</button><button class="ghost" id="tog">\u64A4\u9500\u8BFB\u5B8C Undo finished</button>` : `<button class="pri" id="tog">\u6807\u4E3A\u8BFB\u5B8C Mark finished</button>`}`}<button class="del" id="delb">\u5220\u9664 Delete</button></div>
     ${b.status === "done" ? `<label style="margin-top:10px;max-width:220px">\u8BFB\u5B8C\u65E5\u671F Finished on<input type="date" id="fin" value="${esc(b.finished || "")}"></label>` : ""}
    </div></section>
@@ -397,7 +403,7 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
     })()}
    </section>` : ""}
    <section class="card" style="margin-top:20px"><h2>\u6DFB\u52A0\u8BB0\u5F55 Log a session</h2>
-   <form class="grid" id="adds"><label>\u65E5\u671F Date<input type="date" name="date" value="${today()}" required></label><label>\u5F00\u59CB Start<input type="time" name="start"></label><label>\u7ED3\u675F End<input type="time" name="end"></label><label>\u6216\u5206\u949F Or minutes<input type="number" name="min" min="1" max="1440" inputmode="numeric"></label><label>\u4ECE\u7B2C From page<input type="number" name="p1" min="1" inputmode="numeric" placeholder="${lastPage2(b.id) || ""}"></label><label>\u5230\u7B2C To page<input type="number" name="p2" min="1" inputmode="numeric"></label><button class="pri">\u8BB0\u5F55 Save</button></form>
+   <form class="grid" id="adds"><label>\u65E5\u671F Date<input type="date" name="date" value="${today()}" required></label><label>\u5F00\u59CB Start<input type="time" name="start"></label><label>\u7ED3\u675F End<input type="time" name="end"></label><label>\u6216\u5206\u949F Or minutes<input type="number" name="min" min="1" max="1440" inputmode="numeric"></label><label>\u4ECE\u7B2C From page<input type="number" name="p1" min="1" inputmode="numeric" placeholder="${lastPage2(b.id) || ""}"></label><label>\u5230\u7B2C To page<input type="number" name="p2" min="1" inputmode="numeric"></label><label>\u6216\u8BFB\u4E86\u51E0\u9875 Or pages read<input type="number" name="np" min="1" inputmode="numeric"></label><button class="pri">\u8BB0\u5F55 Save</button></form>
    <p class="sub" style="margin-top:6px">\u586B\u5F00\u59CB\u548C\u7ED3\u675F\u65F6\u95F4\u4F1A\u81EA\u52A8\u7B97\u65F6\u957F\uFF1B\u53EA\u77E5\u9053\u65F6\u957F\u4E5F\u53EF\u4EE5\u53EA\u586B\u5206\u949F\u3002\u9875\u7801\u53EF\u4E0D\u586B\u3002Enter start and end to calculate the time, or just the minutes. Pages are optional.</p>
    <h3 style="margin-top:20px">\u9605\u8BFB\u8BB0\u5F55 Sessions (${ss.length})</h3>
    ${ss.length ? `<table><thead><tr><th>\u65E5\u671F Date</th>${(b.history || []).length ? "<th>\u904D Read</th>" : ""}<th>\u65F6\u95F4 Start\u2013End</th>${ss.some((x) => pagesTxt2(x)) ? "<th>\u9875\u7801 Pages</th>" : ""}<th class="n">\u65F6\u957F Duration</th><th></th></tr></thead><tbody>${ss.map((s) => `<tr><td>${esc(s.date)}</td>${(b.history || []).length ? `<td>#${readOf2(b, s.date)}</td>` : ""}<td style="white-space:nowrap">${esc(span(s))}</td>${ss.some((x) => pagesTxt2(x)) ? `<td>${esc(pagesTxt2(s))}</td>` : ""}<td class="n">${fmt(s.min)}</td><td class="n"><button class="del" data-ds="${esc(s.id)}">\u5220\u9664 Delete</button></td></tr>`).join("")}</tbody></table>` : `<p class="empty">\u8FD8\u6CA1\u6709\u8BB0\u5F55 No sessions yet.</p>`}</section>`;
@@ -487,9 +493,10 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
       const el = e.target.elements, x = S.sessions.find((q) => q.id === askPages);
       askPages = null;
       if (x) {
-        const a = +el["p1"].value, z = +el["p2"].value;
+        const a = +el["p1"].value, z = +el["p2"].value, n = +el["np"].value;
         if (a > 0) x.p1 = a;
         if (z > 0) x.p2 = z;
+        if (n > 0 && !(z > 0)) x.np = n;
       }
       save2();
     });
@@ -582,9 +589,10 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
         return;
       }
       o.min = m;
-      const p1 = +f.get("p1"), p2 = +f.get("p2");
+      const p1 = +f.get("p1"), p2 = +f.get("p2"), np = +f.get("np");
       if (p1 > 0) o.p1 = p1;
       if (p2 > 0) o.p2 = p2;
+      if (np > 0 && !(p2 > 0)) o.np = np;
       S.sessions.push(o);
       save2();
     });
@@ -807,7 +815,7 @@ textarea.refl{width:100%;font:inherit;font-size:16px;border-radius:10px;border:1
     toast2(`\u5BFC\u5165 ${n} \u6761 Imported ${n} sessions`);
     save2();
   };
-  var lastPage = lastPage2, pagesTxt = pagesTxt2, pagesCard = pagesCard2, toast = toast2, streak = streak2, save = save2, clearSample = clearSample2, cover = cover2, getJSON = getJSON2, coverSearch = coverSearch2, findCovers = findCovers2, autoCover = autoCover2, readOf = readOf2, readStats = readStats2, totals = totals2, calendar = calendar2, overview = overview2, todayList = todayList2, weekBars = weekBars2, shelfItem = shelfItem2, wishList = wishList2, monthView = monthView2, booksView = booksView2, bookView = bookView2, removeSamples = removeSamples2, dataView = dataView2, route = route2, render = render2, readAgain = readAgain2, bind = bind2, parseCSV = parseCSV2, importCSV = importCSV2;
+  var lastPage = lastPage2, pagesRead = pagesRead2, pagesTotal = pagesTotal2, pagesTxt = pagesTxt2, pagesCard = pagesCard2, toast = toast2, streak = streak2, save = save2, clearSample = clearSample2, cover = cover2, getJSON = getJSON2, coverSearch = coverSearch2, findCovers = findCovers2, autoCover = autoCover2, readOf = readOf2, readStats = readStats2, totals = totals2, calendar = calendar2, overview = overview2, todayList = todayList2, weekBars = weekBars2, shelfItem = shelfItem2, wishList = wishList2, monthView = monthView2, booksView = booksView2, bookView = bookView2, removeSamples = removeSamples2, dataView = dataView2, route = route2, render = render2, readAgain = readAgain2, bind = bind2, parseCSV = parseCSV2, importCSV = importCSV2;
   const TYPES = { article: ["\u8BBA\u6587 Article", "#8b5a2b", "acad"], abook: ["\u5B66\u672F\u4E66 Academic book", "#a8743a", "acad"], novel: ["\u5C0F\u8BF4 Novel", "#3e8e41", "fun"], magazine: ["\u6742\u5FD7 Magazine", "#c0567f", "fun"], nonfiction: ["\u975E\u865A\u6784 Nonfiction", "#3b7fc4", "fun"], other: ["\u5176\u4ED6 Other", "#2e6a6e", "fun"] };
   const GROUPS = { acad: ["\u5B66\u672F Academic", "#8b5a2b"], fun: ["\u4F11\u95F2 Leisure", "#3e8e41"] };
   const grpOf = (id) => {
